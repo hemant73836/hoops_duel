@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#070b14" />
+  <title>HOOPS DUEL — 1v1 Shooting Arena</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Broadcast Scoreboard Bar -->
+    <header class="hud-bar">
+      <div class="player-card p1-card" id="p1-card">
+        <div class="avatar-badge p1-badge">P1</div>
+        <div class="player-meta">
+          <div class="player-name-row">
+            <span id="p1-name" class="player-name">PLAYER 1</span>
+            <span id="p1-streak" class="streak-pill hidden">🔥 0</span>
+          </div>
+          <div class="player-stats" id="p1-stats">0/0 · Spot 1/5</div>
+        </div>
+        <div class="player-score" id="p1-score">0</div>
+      </div>
+
+      <div class="center-clock-box">
+        <div class="mode-tag" id="hud-mode-tag">1v1 SHOOTOUT</div>
+        <div class="game-clock" id="hud-clock">01:00</div>
+        <div class="turn-indicator" id="hud-turn">READY</div>
+        <div class="net-badge hidden" id="net-badge">WS</div>
+      </div>
+
+      <div class="player-card p2-card" id="p2-card">
+        <div class="player-score" id="p2-score">0</div>
+        <div class="player-meta align-right">
+          <div class="player-name-row">
+            <span id="p2-streak" class="streak-pill hidden">🔥 0</span>
+            <span id="p2-name" class="player-name">PLAYER 2</span>
+          </div>
+          <div class="player-stats" id="p2-stats">0/0 · Spot 1/5</div>
+        </div>
+        <div class="avatar-badge p2-badge">P2</div>
+      </div>
+    </header>
+
+    <!-- Main Arena Canvas -->
+    <main class="arena-wrap">
+      <canvas id="court-canvas"></canvas>
+
+      <!-- Audio & Quick Controls Overlay -->
+      <div class="top-right-controls">
+        <button id="btn-music" class="icon-btn active" title="Toggle Music">🎵 <span class="btn-text">Music: ON</span></button>
+        <button id="btn-sfx" class="icon-btn active" title="Toggle Sound Effects">🔊 <span class="btn-text">SFX: ON</span></button>
+        <input id="volume-slider" type="range" min="0" max="1" step="0.05" value="0.7" title="Master Volume" />
+        <button id="btn-menu" class="icon-btn" title="Back to Menu">☰ <span class="btn-text">Menu</span></button>
+      </div>
+
+      <!-- Controls Hint Footer -->
+      <div class="controls-strip" id="controls-strip">
+        <span class="hint-p1"><b>P1:</b> Hold <kbd>SPACE</kbd> or <b>Click/Touch</b> to shoot · <kbd>W</kbd>/<kbd>S</kbd> arc</span>
+        <span class="hint-sep">|</span>
+        <span class="hint-p2"><b>P2:</b> Hold <kbd>ENTER</kbd> to shoot · <kbd>↑</kbd>/<kbd>↓</kbd> arc</span>
+      </div>
+
+      <!-- Main Menu / Lobby Overlay -->
+      <section class="overlay-modal" id="menu-overlay">
+        <div class="modal-card">
+          <div class="brand-kicker">PURE SHOOTING 1V1 MULTIPLAYER</div>
+          <h1 class="brand-title">HOOPS <span>DUEL</span></h1>
+          <p class="brand-sub">
+            Charge your shot meter, hit the emerald swish window, rack up <b>ON FIRE</b> streaks, and drain buzzer beaters.
+          </p>
+
+          <div class="mode-grid">
+            <button class="mode-btn primary-mode" data-mode="local_sim">
+              <div class="mode-icon">⚡</div>
+              <div class="mode-info">
+                <div class="mode-name">1v1 Local Simultaneous</div>
+                <div class="mode-desc">60s live shootout! P1 (Space) vs P2 (Enter) at the same time.</div>
+              </div>
+            </button>
+
+            <button class="mode-btn" data-mode="local_turn">
+              <div class="mode-icon">🎯</div>
+              <div class="mode-info">
+                <div class="mode-name">1v1 Local Turn-Based</div>
+                <div class="mode-desc">8 rounds each with 10s shot clock. Mouse, Touch, or Keyboard.</div>
+              </div>
+            </button>
+
+            <button class="mode-btn" data-mode="cpu">
+              <div class="mode-icon">🤖</div>
+              <div class="mode-info">
+                <div class="mode-name">1v1 vs Pro Bot</div>
+                <div class="mode-desc">60s solo shootout against an adaptive AI sharp-shooter.</div>
+              </div>
+            </button>
+
+            <button class="mode-btn" id="btn-open-online">
+              <div class="mode-icon">🌐</div>
+              <div class="mode-info">
+                <div class="mode-name">1v1 Online Multiplayer</div>
+                <div class="mode-desc">Play across two browsers or devices via Room Code.</div>
+              </div>
+            </button>
+          </div>
+
+          <div class="audio-prompt">
+            <span>🎧 Procedural Synth Beats &amp; Dynamic Arena SFX Included</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Online Multiplayer Lobby Overlay -->
+      <section class="overlay-modal hidden" id="online-overlay">
+        <div class="modal-card compact">
+          <div class="brand-kicker">WEBSOCKET 1V1 ARENA</div>
+          <h2 class="modal-heading">Online Shootout Lobby</h2>
+          <p class="online-status" id="online-status">Connecting to multiplayer server...</p>
+
+          <div class="online-actions">
+            <input id="player-name-input" type="text" maxlength="14" placeholder="Your Nickname (optional)" />
+            <button class="action-btn accent" id="btn-create-room">Create Private Room</button>
+            <div class="join-row">
+              <input id="room-code-input" type="text" maxlength="4" placeholder="CODE" />
+              <button class="action-btn" id="btn-join-room">Join Room</button>
+            </div>
+            <button class="action-btn secondary" id="btn-quick-match">Quick Match</button>
+          </div>
+
+          <div class="room-waiting hidden" id="room-waiting-box">
+            <div>Room Code: <strong id="display-room-code" class="room-code-pill">----</strong></div>
+            <div class="invite-link-row">
+              <input id="invite-link-input" type="text" readonly value="" />
+              <button class="action-btn accent small-btn" id="btn-copy-invite">Copy Link</button>
+            </div>
+            <p class="waiting-note" id="waiting-note">Open this link on any PC or Mobile browser — match starts immediately!</p>
+          </div>
+
+          <button class="text-btn" id="btn-online-back">← Back to Modes</button>
+        </div>
+      </section>
+
+      <!-- End of Match Summary Overlay -->
+      <section class="overlay-modal hidden" id="gameover-overlay">
+        <div class="modal-card compact">
+          <div class="brand-kicker" id="winner-kicker">FINAL BUZZER</div>
+          <h2 class="winner-title" id="winner-title">PLAYER 1 WINS!</h2>
+          <div class="final-score-row">
+            <div class="final-box p1">
+              <span class="final-label" id="final-p1-label">PLAYER 1</span>
+              <span class="final-val" id="final-p1-score">0</span>
+              <span class="final-sub" id="final-p1-pct">0/0 (0%)</span>
+            </div>
+            <div class="vs-divider">VS</div>
+            <div class="final-box p2">
+              <span class="final-label" id="final-p2-label">PLAYER 2</span>
+              <span class="final-val" id="final-p2-score">0</span>
+              <span class="final-sub" id="final-p2-pct">0/0 (0%)</span>
+            </div>
+          </div>
+
+          <div class="gameover-actions">
+            <button class="action-btn accent" id="btn-rematch">Play Again</button>
+            <button class="action-btn" id="btn-gameover-menu">Change Mode</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Mobile / Touch Thumb Controls Deck -->
+    <section class="touch-deck hidden" id="touch-deck" aria-label="Touch Controls">
+      <div class="touch-pad p1-pad" id="touch-pad-p1">
+        <div class="arc-col">
+          <button class="arc-btn" data-arc="up" data-player="1" aria-label="Increase P1 arc">▲</button>
+          <button class="arc-btn" data-arc="down" data-player="1" aria-label="Decrease P1 arc">▼</button>
+        </div>
+        <button class="shoot-touch-btn p1-shoot" id="btn-touch-p1" data-player="1">
+          <span class="shoot-main" id="touch-p1-label">HOLD TO SHOOT</span>
+          <span class="shoot-sub">Release in green</span>
+        </button>
+      </div>
+
+      <div class="touch-pad p2-pad hidden" id="touch-pad-p2">
+        <button class="shoot-touch-btn p2-shoot" id="btn-touch-p2" data-player="2">
+          <span class="shoot-main">P2 SHOOT</span>
+          <span class="shoot-sub">Release in green</span>
+        </button>
+        <div class="arc-col">
+          <button class="arc-btn" data-arc="up" data-player="2" aria-label="Increase P2 arc">▲</button>
+          <button class="arc-btn" data-arc="down" data-player="2" aria-label="Decrease P2 arc">▼</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="audio.js"></script>
+  <script src="physics.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
